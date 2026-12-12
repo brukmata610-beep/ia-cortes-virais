@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   migrations:
-    name: Migration e RLS (Postgres)
+    name: Migration, RLS e fila (Postgres)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -57,3 +57,6 @@ jobs:
 
       - name: Testar o trigger e a seguranca (RLS)
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/rls_smoke.sql
+
+      - name: Testar a fila de tarefas
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/queue_smoke.sql
