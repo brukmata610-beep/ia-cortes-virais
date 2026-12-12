@@ -1,0 +1,42 @@
+name: App
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/app.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - ".github/workflows/app.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    name: Análise e testes (Flutter)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar o Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Gerar a pasta android e aplicar os ajustes
+        run: bash app/tools/bootstrap_android.sh
+
+      - name: Analisar o código
+        working-directory: app
+        run: flutter analyze --no-fatal-infos
+
+      - name: Rodar os testes
+        working-directory: app
+        run: flutter test
