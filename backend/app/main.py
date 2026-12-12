@@ -2,7 +2,7 @@ import logging
 
 from fastapi import FastAPI
 
-from app.api import health, me
+from app.api import health, me, projects
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 
@@ -26,6 +26,7 @@ def create_app() -> FastAPI:
     register_exception_handlers(application)
     application.include_router(health.router)
     application.include_router(me.router)
+    application.include_router(projects.router)
     return application
 
 
