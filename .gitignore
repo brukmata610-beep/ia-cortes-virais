@@ -1,0 +1,39 @@
+# ===== Segredos (NUNCA versionar) =====
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+key.properties
+service-account*.json
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ===== Arquivos temporários de processamento =====
+tmp/
+*.tmp
+
+# ===== Flutter / Android =====
+app/.dart_tool/
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.packages
+app/android/.gradle/
+app/android/local.properties
+app/android/key.properties
+app/android/captures/
+
+# ===== Editores / SO =====
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
