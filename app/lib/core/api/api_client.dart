@@ -25,7 +25,9 @@ class ApiClient {
   final TokenProvider? _tokenProvider;
   final http.Client _http;
 
-  static const Duration _timeout = Duration(seconds: 15);
+  /// Tempo longo de propósito: no plano gratuito do servidor, a primeira
+  /// chamada depois de um período parado pode levar cerca de 1 minuto.
+  static const Duration _timeout = Duration(seconds: 90);
 
   Future<Map<String, dynamic>> get(
     String path, {
