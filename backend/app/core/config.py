@@ -4,6 +4,14 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def _with_scheme(value: str) -> str:
+    """Tira espaços e barra final e garante o https:// no começo."""
+    value = value.strip().rstrip("/")
+    if value and not value.startswith(("http://", "https://")):
+        value = f"https://{value}"
+    return value
+
+
 class Settings(BaseSettings):
     """Configurações lidas das variáveis de ambiente (ou do arquivo .env)."""
 
@@ -22,20 +30,44 @@ class Settings(BaseSettings):
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
 
-    @field_validator("supabase_url", "supabase_anon_key", "supabase_service_role_key")
+    storage_endpoint_url: str = ""
+    storage_region: str = ""
+    storage_bucket: str = ""
+    storage_access_key_id: str = ""
+    storage_secret_access_key: str = ""
+
+    @field_validator("supabase_url", "storage_endpoint_url")
+    @classmethod
+    def _normalize_url(cls, value: str) -> str:
+        return _with_scheme(value)
+
+    @field_validator(
+        "supabase_anon_key",
+        "supabase_service_role_key",
+        "storage_region",
+        "storage_bucket",
+        "storage_access_key_id",
+        "storage_secret_access_key",
+    )
     @classmethod
     def _strip_spaces(cls, value: str) -> str:
         return value.strip()
-
-    @field_validator("supabase_url")
-    @classmethod
-    def _strip_trailing_slash(cls, value: str) -> str:
-        return value.rstrip("/")
 
     @property
     def supabase_configured(self) -> bool:
         """True quando já dá para validar logins no Supabase."""
         return bool(self.supabase_url and self.supabase_anon_key)
+
+    @property
+    def storage_configured(self) -> bool:
+        """True quando todas as variáveis do armazenamento estão preenchidas."""
+        return bool(
+            self.storage_endpoint_url
+            and self.storage_region
+            and self.storage_bucket
+            and self.storage_access_key_id
+            and self.storage_secret_access_key
+        )
 
 
 @lru_cache
