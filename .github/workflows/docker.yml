@@ -1,0 +1,68 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "docker-compose.yml"
+      - ".github/workflows/docker.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "docker-compose.yml"
+      - ".github/workflows/docker.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Construir e subir a API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Criar .env de teste (valores vazios)
+        run: cp .env.example .env
+
+      - name: Construir a imagem
+        run: docker compose build
+
+      - name: Subir a API
+        run: docker compose up -d
+
+      - name: Esperar o /health responder
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/health; then
+              echo
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+
+      - name: Conferir que /health/ready avisa a falta de configuração
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/health/ready)
+          echo "HTTP $code"
+          test "$code" = "503"
+
+      - name: Conferir que /me exige login
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/me)
+          echo "HTTP $code"
+          test "$code" = "401"
+
+      - name: Mostrar logs se algo falhou
+        if: failure()
+        run: docker compose logs
+
+      - name: Derrubar a API
+        if: always()
+        run: docker compose down
