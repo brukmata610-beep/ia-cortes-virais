@@ -1,10 +1,12 @@
 import logging
 
 import httpx
+from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.core import http_client
 from app.core.config import Settings, get_settings
+from app.services import storage
 
 logger = logging.getLogger(__name__)
 
@@ -51,3 +53,27 @@ async def ready(settings: Settings = Depends(get_settings)) -> dict[str, str]:
         )
 
     return {"status": "ready", "supabase": "ok"}
+
+
+@router.get("/health/storage")
+def storage_health(settings: Settings = Depends(get_settings)) -> dict[str, str]:
+    """Verifica se as chaves e o bucket do armazenamento estão corretos."""
+    if not settings.storage_configured:
+        raise HTTPException(
+            status_code=503,
+            detail="Armazenamento não configurado: defina as variáveis STORAGE_*.",
+        )
+
+    try:
+        storage.check_storage(settings)
+    except (BotoCoreError, ClientError) as exc:
+        logger.warning("Armazenamento inacessível: %s", exc)
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Não foi possível acessar o armazenamento. "
+                "Confira as chaves, o endpoint e o nome do bucket."
+            ),
+        ) from exc
+
+    return {"status": "ready", "storage": "ok"}
