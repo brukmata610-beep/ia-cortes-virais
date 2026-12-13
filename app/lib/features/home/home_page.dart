@@ -3,17 +3,21 @@ import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
 import '../../core/errors/app_exception.dart';
 import '../auth/auth_repository.dart';
+import '../projects/projects_page.dart';
+import '../projects/projects_repository.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
     required this.repository,
     required this.api,
+    required this.projects,
     required this.email,
   });
 
   final AuthRepository repository;
   final ApiClient api;
+  final ProjectsRepository projects;
   final String email;
 
   @override
@@ -22,32 +26,25 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   bool _checking = false;
-  bool _serverOk = false;
-  String? _serverStatus;
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 6)),
+    );
+  }
 
   Future<void> _checkServer() async {
-    setState(() {
-      _checking = true;
-      _serverOk = false;
-      _serverStatus = null;
-    });
-
+    setState(() => _checking = true);
     try {
       final health = await widget.api.get('/health');
       final me = await widget.api.get('/me', authenticated: true);
-      if (!mounted) return;
-      setState(() {
-        _serverOk = true;
-        _serverStatus = 'Servidor ${health['status']} '
-            '(versão ${health['version']}). '
-            'Autenticado como ${me['email'] ?? me['id']}.';
-      });
+      _showMessage(
+        'Servidor ${health['status']} (versão ${health['version']}). '
+        'Autenticado como ${me['email'] ?? me['id']}.',
+      );
     } on AppException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _serverOk = false;
-        _serverStatus = e.message;
-      });
+      _showMessage(e.message);
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -57,21 +54,36 @@ class _HomePageState extends State<HomePage> {
     try {
       await widget.repository.signOut();
     } on AppException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      _showMessage(e.message);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('IA Cortes Virais'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('IA Cortes Virais'),
+            Text(
+              widget.email,
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ],
+        ),
         actions: [
+          IconButton(
+            tooltip: 'Testar conexão com o servidor',
+            onPressed: _checking ? null : _checkServer,
+            icon: _checking
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.wifi_tethering),
+          ),
           IconButton(
             tooltip: 'Sair',
             icon: const Icon(Icons.logout),
@@ -79,51 +91,7 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Conectado como',
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-              Text(
-                widget.email,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'A criação de projetos e cortes será adicionada nas '
-                'próximas etapas. Por enquanto, você pode testar a '
-                'comunicação com o servidor.',
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: _checking ? null : _checkServer,
-                icon: _checking
-                    ? const SizedBox(
-                        height: 18,
-                        width: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.wifi_tethering),
-                label: const Text('Testar conexão com o servidor'),
-              ),
-              if (_serverStatus != null) ...[
-                const SizedBox(height: 16),
-                Text(
-                  _serverStatus!,
-                  style: TextStyle(
-                    color: _serverOk ? colors.primary : colors.error,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+      body: ProjectsPage(repository: widget.projects),
     );
   }
 }
