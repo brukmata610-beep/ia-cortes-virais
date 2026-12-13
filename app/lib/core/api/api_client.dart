@@ -32,8 +32,29 @@ class ApiClient {
   Future<Map<String, dynamic>> get(
     String path, {
     bool authenticated = false,
+  }) {
+    return _request('GET', path, authenticated: authenticated);
+  }
+
+  Future<Map<String, dynamic>> post(
+    String path, {
+    Object? body,
+    bool authenticated = false,
+  }) {
+    return _request('POST', path, body: body, authenticated: authenticated);
+  }
+
+  Future<Map<String, dynamic>> _request(
+    String method,
+    String path, {
+    Object? body,
+    required bool authenticated,
   }) async {
     final headers = <String, String>{'Accept': 'application/json'};
+
+    if (body != null) {
+      headers['Content-Type'] = 'application/json; charset=utf-8';
+    }
 
     if (authenticated) {
       final token = _tokenProvider?.call();
@@ -43,10 +64,21 @@ class ApiClient {
       headers['Authorization'] = 'Bearer $token';
     }
 
+    final uri = Uri.parse('$_baseUrl$path');
+
     try {
-      final response = await _http
-          .get(Uri.parse('$_baseUrl$path'), headers: headers)
-          .timeout(_timeout);
+      final http.Response response;
+      if (method == 'POST') {
+        response = await _http
+            .post(
+              uri,
+              headers: headers,
+              body: body == null ? null : jsonEncode(body),
+            )
+            .timeout(_timeout);
+      } else {
+        response = await _http.get(uri, headers: headers).timeout(_timeout);
+      }
       return _decode(response);
     } on TimeoutException {
       throw const AppException(
