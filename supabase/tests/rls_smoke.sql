@@ -16,12 +16,13 @@ begin
 end
 $$;
 
+-- O projeto do A e criado pelo servidor (usuarios nao inserem direto)
+insert into public.projects (user_id, title)
+values ('00000000-0000-0000-0000-0000000000a1', 'Projeto do A');
+
 -- ===== Usuario A =====
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
-
-insert into public.projects (user_id, title)
-values ('00000000-0000-0000-0000-0000000000a1', 'Projeto do A');
 
 do $$
 begin
@@ -48,13 +49,13 @@ begin
 end
 $$;
 
--- A nao pode criar projeto ja como concluido
+-- A nao pode criar projeto direto no banco (so o servidor cria)
 do $$
 begin
   begin
     insert into public.projects (user_id, title, status)
     values ('00000000-0000-0000-0000-0000000000a1', 'Fraude', 'done');
-    raise exception 'FALHA: A criou um projeto com status done';
+    raise exception 'FALHA: A criou um projeto direto no banco';
   exception
     when insufficient_privilege then
       null;
