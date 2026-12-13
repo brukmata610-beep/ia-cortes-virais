@@ -1,5 +1,6 @@
 -- Simula o minimo do Supabase (schema auth, funcao auth.uid e papeis)
 -- para testar a migration em um Postgres comum, no GitHub Actions.
+-- Importante: NAO concede acesso automatico as tabelas (como o Supabase atual).
 
 create schema if not exists auth;
 
@@ -33,8 +34,5 @@ $$;
 
 grant usage on schema public to anon, authenticated, service_role;
 grant usage on schema auth to anon, authenticated, service_role;
-
-alter default privileges in schema public
-  grant all on tables to anon, authenticated, service_role;
 
 create publication supabase_realtime;
