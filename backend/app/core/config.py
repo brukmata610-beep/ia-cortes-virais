@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     storage_access_key_id: str = ""
     storage_secret_access_key: str = ""
 
+    # Limites do upload (protegem os 10 GB gratuitos do armazenamento)
+    max_upload_bytes: int = 2 * 1024**3
+    upload_part_size_bytes: int = 16 * 1024**2
+    max_active_projects: int = 2
+    presign_expires_seconds: int = 3600
+
     @field_validator("supabase_url", "storage_endpoint_url")
     @classmethod
     def _normalize_url(cls, value: str) -> str:
