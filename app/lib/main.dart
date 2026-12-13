@@ -6,6 +6,7 @@ import 'core/api/api_client.dart';
 import 'core/config/app_config.dart';
 import 'core/config/config_error_app.dart';
 import 'features/auth/auth_repository.dart';
+import 'features/projects/projects_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +38,13 @@ Future<void> main() async {
     baseUrl: AppConfig.apiUrl,
     tokenProvider: () => client.auth.currentSession?.accessToken,
   );
+  final projects = SupabaseProjectsRepository(client: client, api: api);
 
-  runApp(IaCortesViraisApp(repository: repository, api: api));
+  runApp(
+    IaCortesViraisApp(
+      repository: repository,
+      api: api,
+      projects: projects,
+    ),
+  );
 }
