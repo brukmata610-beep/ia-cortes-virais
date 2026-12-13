@@ -44,3 +44,70 @@ def check_storage(settings: Settings) -> None:
     """Confere se as chaves e o bucket funcionam (lista no máximo 1 arquivo)."""
     client = build_s3_client(settings)
     client.list_objects_v2(Bucket=settings.storage_bucket, MaxKeys=1)
+
+
+def create_multipart_upload(
+    settings: Settings, key: str, content_type: str | None = None
+) -> str:
+    """Inicia um upload em partes e devolve o identificador do upload."""
+    client = build_s3_client(settings)
+    params: dict[str, Any] = {"Bucket": settings.storage_bucket, "Key": key}
+    if content_type:
+        params["ContentType"] = content_type
+    return client.create_multipart_upload(**params)["UploadId"]
+
+
+def presign_part_url(
+    settings: Settings, key: str, upload_id: str, part_number: int, expires_in: int
+) -> str:
+    """Gera o link temporário para o app enviar uma parte direto ao armazenamento."""
+    client = build_s3_client(settings)
+    return client.generate_presigned_url(
+        "upload_part",
+        Params={
+            "Bucket": settings.storage_bucket,
+            "Key": key,
+            "UploadId": upload_id,
+            "PartNumber": part_number,
+        },
+        ExpiresIn=expires_in,
+    )
+
+
+def complete_multipart_upload(
+    settings: Settings, key: str, upload_id: str, parts: list[tuple[int, str]]
+) -> None:
+    """Junta as partes enviadas em um único arquivo."""
+    client = build_s3_client(settings)
+    client.complete_multipart_upload(
+        Bucket=settings.storage_bucket,
+        Key=key,
+        UploadId=upload_id,
+        MultipartUpload={
+            "Parts": [
+                {"PartNumber": number, "ETag": etag} for number, etag in sorted(parts)
+            ]
+        },
+    )
+
+
+def get_object_size(settings: Settings, key: str) -> int:
+    """Tamanho, em bytes, do arquivo que está no armazenamento."""
+    client = build_s3_client(settings)
+    response = client.head_object(Bucket=settings.storage_bucket, Key=key)
+    return int(response["ContentLength"])
+
+
+def abort_multipart_upload(settings: Settings, key: str, upload_id: str) -> None:
+    """Cancela um upload em partes e descarta o que já foi enviado."""
+    client = build_s3_client(settings)
+    client.abort_multipart_upload(
+        Bucket=settings.storage_bucket, Key=key, UploadId=upload_id
+    )
+
+
+def delete_object(settings: Settings, key: str) -> None:
+    """Apaga um arquivo do armazenamento."""
+    client = build_s3_client(settings)
+    client.delete_object(Bucket=settings.storage_bucket, Key=key)
+    
