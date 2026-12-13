@@ -5,16 +5,19 @@ import 'core/api/api_client.dart';
 import 'features/auth/auth_repository.dart';
 import 'features/auth/login_page.dart';
 import 'features/home/home_page.dart';
+import 'features/projects/projects_repository.dart';
 
 class IaCortesViraisApp extends StatelessWidget {
   const IaCortesViraisApp({
     super.key,
     required this.repository,
     required this.api,
+    required this.projects,
   });
 
   final AuthRepository repository;
   final ApiClient api;
+  final ProjectsRepository projects;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +38,7 @@ class IaCortesViraisApp extends StatelessWidget {
           return HomePage(
             repository: repository,
             api: api,
+            projects: projects,
             email: session.user.email ?? '',
           );
         },
