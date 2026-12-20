@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
 import '../../core/errors/app_exception.dart';
 import '../auth/auth_repository.dart';
+import '../projects/new_project_page.dart';
+import '../projects/project_uploader.dart';
 import '../projects/projects_page.dart';
 import '../projects/projects_repository.dart';
+import '../projects/video_picker.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -12,12 +15,16 @@ class HomePage extends StatefulWidget {
     required this.repository,
     required this.api,
     required this.projects,
+    required this.uploader,
+    required this.picker,
     required this.email,
   });
 
   final AuthRepository repository;
   final ApiClient api;
   final ProjectsRepository projects;
+  final ProjectUploader uploader;
+  final VideoPicker picker;
   final String email;
 
   @override
@@ -58,6 +65,17 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  void _openNewProject() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => NewProjectPage(
+          picker: widget.picker,
+          uploader: widget.uploader,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -92,6 +110,11 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
       body: ProjectsPage(repository: widget.projects),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openNewProject,
+        icon: const Icon(Icons.add),
+        label: const Text('Novo projeto'),
+      ),
     );
   }
 }
