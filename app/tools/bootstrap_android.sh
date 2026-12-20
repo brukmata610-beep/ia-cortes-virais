@@ -48,5 +48,49 @@ cat > android/app/src/debug/AndroidManifest.xml <<'EOF'
 </manifest>
 EOF
 
+# Plugins de terceiros (como o seletor de arquivos) às vezes foram compilados
+# com um Android mais antigo do que o Flutter atual exige. Aqui subimos o
+# compileSdk de todos os plugins para 36 (o app principal não é alterado).
+ROOT_GRADLE="android/build.gradle.kts"
+if [ -f "$ROOT_GRADLE" ] && ! grep -q 'IA-CORTES-COMPILE-SDK' "$ROOT_GRADLE"; then
+  cat >> "$ROOT_GRADLE" <<'EOF'
+
+// IA-CORTES-COMPILE-SDK: sobe o compileSdk dos plugins para 36.
+val minCompileSdk = 36
+
+fun raiseCompileSdk(target: Any): Boolean {
+    val intTypes = listOf(Int::class.javaPrimitiveType!!, Int::class.javaObjectType)
+    for (method in listOf("setCompileSdk", "compileSdkVersion", "setCompileSdkVersion")) {
+        for (type in intTypes) {
+            try {
+                target.javaClass.getMethod(method, type).invoke(target, minCompileSdk)
+                return true
+            } catch (e: Exception) {
+                // tenta a próxima combinação
+            }
+        }
+    }
+    return false
+}
+
+fun raiseSubprojectCompileSdk(subproject: Project) {
+    val androidExtension = subproject.extensions.findByName("android") ?: return
+    if (!raiseCompileSdk(androidExtension)) {
+        subproject.logger.warn("Nao foi possivel ajustar o compileSdk de " + subproject.name)
+    }
+}
+
+subprojects {
+    if (name != "app") {
+        if (state.executed) {
+            raiseSubprojectCompileSdk(this)
+        } else {
+            afterEvaluate { raiseSubprojectCompileSdk(this) }
+        }
+    }
+}
+EOF
+fi
+
 flutter pub get
 echo ">> Pronto."
