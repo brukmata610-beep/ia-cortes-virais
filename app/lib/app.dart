@@ -5,7 +5,9 @@ import 'core/api/api_client.dart';
 import 'features/auth/auth_repository.dart';
 import 'features/auth/login_page.dart';
 import 'features/home/home_page.dart';
+import 'features/projects/project_uploader.dart';
 import 'features/projects/projects_repository.dart';
+import 'features/projects/video_picker.dart';
 
 class IaCortesViraisApp extends StatelessWidget {
   const IaCortesViraisApp({
@@ -13,11 +15,15 @@ class IaCortesViraisApp extends StatelessWidget {
     required this.repository,
     required this.api,
     required this.projects,
+    required this.uploader,
+    required this.picker,
   });
 
   final AuthRepository repository;
   final ApiClient api;
   final ProjectsRepository projects;
+  final ProjectUploader uploader;
+  final VideoPicker picker;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +45,8 @@ class IaCortesViraisApp extends StatelessWidget {
             repository: repository,
             api: api,
             projects: projects,
+            uploader: uploader,
+            picker: picker,
             email: session.user.email ?? '',
           );
         },
