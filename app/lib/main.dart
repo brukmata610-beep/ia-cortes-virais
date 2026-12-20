@@ -6,7 +6,9 @@ import 'core/api/api_client.dart';
 import 'core/config/app_config.dart';
 import 'core/config/config_error_app.dart';
 import 'features/auth/auth_repository.dart';
+import 'features/projects/project_uploader.dart';
 import 'features/projects/projects_repository.dart';
+import 'features/projects/video_picker.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,12 +41,15 @@ Future<void> main() async {
     tokenProvider: () => client.auth.currentSession?.accessToken,
   );
   final projects = SupabaseProjectsRepository(client: client, api: api);
+  final uploader = ApiProjectUploader(api: api);
 
   runApp(
     IaCortesViraisApp(
       repository: repository,
       api: api,
       projects: projects,
+      uploader: uploader,
+      picker: const FilePickerVideoPicker(),
     ),
   );
 }
