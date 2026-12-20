@@ -89,7 +89,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
         }
 
         return ListView.separated(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           itemCount: projects.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
@@ -124,7 +124,7 @@ class _EmptyState extends StatelessWidget {
             ),
             SizedBox(height: 8),
             Text(
-              'O envio de vídeos será adicionado no próximo passo.',
+              'Toque em "Novo projeto" para enviar uma live.',
               textAlign: TextAlign.center,
             ),
           ],
