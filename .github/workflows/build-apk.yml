@@ -23,20 +23,38 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Guardar os downloads do Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/pubspec.yaml', 'app/tools/bootstrap_android.sh') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Gerar a pasta android e aplicar os ajustes
         run: bash app/tools/bootstrap_android.sh
 
-      - name: Gerar o APK
+      - name: Gerar o APK (até 3 tentativas)
         working-directory: app
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           API_URL: ${{ secrets.API_URL }}
         run: |
-          flutter build apk --debug \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-            --dart-define=API_URL="$API_URL"
+          for attempt in 1 2 3; do
+            echo "Tentativa $attempt de 3"
+            if flutter build apk --debug \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+              --dart-define=API_URL="$API_URL"; then
+              exit 0
+            fi
+            echo "O build falhou. Aguardando antes de tentar de novo..."
+            sleep $((attempt * 60))
+          done
+          exit 1
 
       - name: Guardar o APK
         uses: actions/upload-artifact@v4
